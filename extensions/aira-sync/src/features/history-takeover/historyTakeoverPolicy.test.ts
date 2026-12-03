@@ -246,13 +246,13 @@ describe('history takeover shortcuts', () => {
 });
 
 describe('history shortcut labels', () => {
-  test('uses the shortcut that opens Aira history for each browser and system', () => {
-    expect(historyShortcutLabel('chrome', 'other')).toBe('Ctrl+H');
-    expect(historyShortcutLabel('brave', 'mac')).toBe('⌘Y');
-    expect(historyShortcutLabel('edge', 'other')).toBe('Ctrl+Y');
-    expect(historyShortcutLabel('edge', 'mac')).toBe('⌘Y');
-    expect(historyShortcutLabel('opera', 'mac')).toBe('⌘⇧H');
-    expect(historyShortcutLabel('opera', 'other')).toBe('Ctrl+H');
+  test('shows the extension command because every browser keeps its native history page', () => {
+    expect(historyShortcutLabel('chrome', 'other')).toBe('Ctrl+Shift+Y');
+    expect(historyShortcutLabel('brave', 'mac')).toBe('⌘⇧Y');
+    expect(historyShortcutLabel('edge', 'other')).toBe('Ctrl+Shift+Y');
+    expect(historyShortcutLabel('edge', 'mac')).toBe('⌘⇧Y');
+    expect(historyShortcutLabel('opera', 'mac')).toBe('⌘⇧Y');
+    expect(historyShortcutLabel('opera', 'other')).toBe('Ctrl+Shift+Y');
     expect(historyShortcutLabel('vivaldi', 'mac')).toBe('⌘⇧Y');
     expect(historyShortcutLabel('vivaldi', 'other')).toBe('Ctrl+Shift+Y');
     expect(historyShortcutLabel('firefox', 'other')).toBe('Ctrl+Shift+Y');

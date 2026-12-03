@@ -1,28 +1,7 @@
 
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
-import { build as esbuild } from 'esbuild';
-
-function buildClassicHistoryTakeoverScript(outDir: string): Plugin {
-  const entry = path.resolve(__dirname, 'src/features/history-takeover/historyTakeoverContentScript.ts');
-  return {
-    name: 'history-takeover-classic',
-    apply: 'build',
-    async closeBundle() {
-      await esbuild({
-        absWorkingDir: __dirname,
-        entryPoints: [entry],
-        bundle: true,
-        format: 'iife',
-        platform: 'browser',
-        target: 'es2022',
-        outfile: path.resolve(__dirname, outDir, 'history-takeover.js'),
-        legalComments: 'none',
-      });
-    },
-  };
-}
 
 function getPackageName(id: string): string | null {
   const normalizedId = id.split('\\').join('/');
@@ -101,7 +80,9 @@ export default defineConfig(async () => {
   const appReactDomPath = path.resolve(__dirname, './node_modules/react-dom');
   return {
   base: './',
-  plugins: [react(), tailwindcss(), buildClassicHistoryTakeoverScript(outDir)],
+    // Personal build: every browser keeps its native history page, so the
+    // history-takeover content script is neither built nor injected.
+    plugins: [react(), tailwindcss()],
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
       dedupe: ['react', 'react-dom'],

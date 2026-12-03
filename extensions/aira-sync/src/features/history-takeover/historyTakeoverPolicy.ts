@@ -321,17 +321,11 @@ export function shouldAssignExtensionHistoryShortcut(browser: HistoryBrowserKind
   return /^(?:Command|Ctrl)\+Y$/i.test(current);
 }
 
+// Personal build: every browser keeps its own history page and history keys, so
+// the extension command is the shortcut that opens Aira history everywhere.
 export function historyShortcutLabel(browser: HistoryBrowserKind, platform: HistoryPlatform): string {
-  if (usesExtensionHistoryCommand(browser)) {
-    return platform === 'mac' ? '⌘⇧Y' : 'Ctrl+Shift+Y';
-  }
-  if (browser === 'opera') {
-    return platform === 'mac' ? '⌘⇧H' : 'Ctrl+H';
-  }
-  if (browser === 'edge' && platform !== 'mac') {
-    return 'Ctrl+Y';
-  }
-  return platform === 'mac' ? '⌘Y' : 'Ctrl+H';
+  void browser;
+  return platform === 'mac' ? '⌘⇧Y' : 'Ctrl+Shift+Y';
 }
 
 export function formatAssignedHistoryShortcut(shortcut: string, platform: HistoryPlatform): string {

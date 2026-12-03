@@ -89,10 +89,13 @@ function verifyZip({
   const zipEntries = readZipEntries(zipPath);
   const permissions = readStringArray(manifest.permissions);
 
-  for (const requiredEntry of ['background-sw.js', 'popup.html', 'history.html', 'history.js', 'history-override.html', 'history-override.js', 'history-takeover.js']) {
+  for (const requiredEntry of ['background-sw.js', 'popup.html', 'history.html', 'history.js', 'history-override.html', 'history-override.js']) {
     if (!zipEntries.has(requiredEntry)) {
       throw new Error(`Package is missing ${requiredEntry} in ${path.basename(zipPath)}.`);
     }
+  }
+  if (zipEntries.has('history-takeover.js')) {
+    throw new Error(`Package must not ship the history takeover script in ${path.basename(zipPath)}.`);
   }
   if (permissions.includes('permissions')) {
     throw new Error(`Package must not include unsupported "permissions" manifest permission in ${path.basename(zipPath)}.`);
@@ -144,13 +147,13 @@ function verifyZip({
       throw new Error(`Firefox package must preset open-aira-history to Ctrl+Shift+Y / Command+Shift+Y in ${path.basename(zipPath)}.`);
     }
   }
-  if (packageKind !== 'firefox' && manifest.chrome_url_overrides?.history !== 'history-override.html') {
-    throw new Error(`Package must override the browser history page with history-override.html in ${path.basename(zipPath)}.`);
+  if (packageKind !== 'firefox' && Object.prototype.hasOwnProperty.call(manifest, 'chrome_url_overrides')) {
+    throw new Error(`Package must not override the browser history page in ${path.basename(zipPath)}.`);
   }
   const hasHistoryTakeoverScript = Array.isArray(manifest.content_scripts)
     && manifest.content_scripts.some((script) => Array.isArray(script?.js) && script.js.includes('history-takeover.js'));
-  if (!hasHistoryTakeoverScript) {
-    throw new Error(`Package must include the history takeover content script in ${path.basename(zipPath)}.`);
+  if (hasHistoryTakeoverScript) {
+    throw new Error(`Package must not include the history takeover content script in ${path.basename(zipPath)}.`);
   }
   if (packageKind === 'community' && !actualManifestKey) {
     throw new Error(
