@@ -38,7 +38,7 @@ function assertReleaseVersionLocked() {
 
 function assertOfficialBuild(expectedVersion) {
   const manifestPath = path.join(buildDir, 'manifest.json');
-  for (const requiredPath of [manifestPath, path.join(buildDir, 'history.html'), path.join(buildDir, 'history.js')]) {
+  for (const requiredPath of [manifestPath, path.join(buildDir, 'popup.html'), path.join(buildDir, 'background-sw.js')]) {
     if (!fs.existsSync(requiredPath)) {
       throw new Error(`Missing Official build output: ${requiredPath}. Run npm run build:official first.`);
     }

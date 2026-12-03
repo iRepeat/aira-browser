@@ -16,11 +16,8 @@
     "alarms",
     "bookmarks",
     "favicon",
-    "history",
-    "sessions",
     "storage",
-    "unlimitedStorage",
-    "sidePanel"
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "https://*/*",
@@ -33,9 +30,6 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "side_panel": {
-    "default_path": "history-override.html?dock=1"
-  },
   "action": {
     "default_title": "__MSG_appTitle__",
     "default_popup": "popup.html",
@@ -44,15 +38,6 @@
       "32": "icons/icon32.png",
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
-    }
-  },
-  "commands": {
-    "open-aira-history": {
-      "description": "__MSG_commandOpenHistory__",
-      "suggested_key": {
-        "default": "Ctrl+Shift+Y",
-        "mac": "Command+Shift+Y"
-      }
     }
   }
 }

@@ -49,23 +49,15 @@ const localeMessages = distribution === 'community'
       en: {
         appTitle: { message: 'Aira-sync', description: 'The title of the application' },
         appDescription: {
-          message: 'Self-hosted bookmark, history, page push, and cross-device tab integration for Aira Browser.',
+          message: 'Self-hosted bookmark, page push, and cross-device tab integration for Aira Browser.',
           description: 'The description of the application',
-        },
-        commandOpenHistory: {
-          message: 'Open Aira history',
-          description: "Keyboard shortcut that opens Aira's merged history page",
         },
       },
       zh_CN: {
         appTitle: { message: 'Aira-sync', description: 'The title of the application' },
         appDescription: {
-          message: '通过私有化部署连接 Aira 浏览器，同步书签、历史记录、网页推送和跨设备标签页。',
+          message: '通过私有化部署连接 Aira 浏览器，同步书签、网页推送和跨设备标签页。',
           description: 'The description of the application',
-        },
-        commandOpenHistory: {
-          message: '打开 Aira 历史记录',
-          description: "Keyboard shortcut that opens Aira's merged history page",
         },
       },
     }
@@ -73,23 +65,15 @@ const localeMessages = distribution === 'community'
       en: {
         appTitle: { message: 'Aira-sync', description: 'The title of the application' },
         appDescription: {
-          message: 'Connect Aira Browser on HarmonyOS to sync bookmarks and browsing history on desktop, and receive pages sent from your phone.',
+          message: 'Connect Aira Browser on HarmonyOS to sync bookmarks on desktop and receive pages sent from your phone.',
           description: 'The description of the application',
-        },
-        commandOpenHistory: {
-          message: 'Open Aira history',
-          description: "Keyboard shortcut that opens Aira's merged history page",
         },
       },
       zh_CN: {
         appTitle: { message: 'Aira-sync', description: 'The title of the application' },
         appDescription: {
-          message: '连接鸿蒙手机上的 Aira 浏览器，在电脑浏览器同步书签和历史记录，并接收手机推送的当前网页。',
+          message: '连接鸿蒙手机上的 Aira 浏览器，在电脑浏览器同步书签，并接收手机推送的当前网页。',
           description: 'The description of the application',
-        },
-        commandOpenHistory: {
-          message: '打开 Aira 历史记录',
-          description: "Keyboard shortcut that opens Aira's merged history page",
         },
       },
     };

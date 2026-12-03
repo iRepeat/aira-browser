@@ -89,16 +89,20 @@ function verifyZip({
   const zipEntries = readZipEntries(zipPath);
   const permissions = readStringArray(manifest.permissions);
 
-  for (const requiredEntry of ['background-sw.js', 'popup.html', 'history.html', 'history.js', 'history-override.html', 'history-override.js']) {
+  for (const requiredEntry of ['background-sw.js', 'popup.html']) {
     if (!zipEntries.has(requiredEntry)) {
       throw new Error(`Package is missing ${requiredEntry} in ${path.basename(zipPath)}.`);
     }
   }
-  if (zipEntries.has('history-takeover.js')) {
-    throw new Error(`Package must not ship the history takeover script in ${path.basename(zipPath)}.`);
+  for (const forbiddenEntry of ['history.html', 'history.js', 'history-override.html', 'history-override.js', 'history-takeover.js']) {
+    if (zipEntries.has(forbiddenEntry)) {
+      throw new Error(`Package must not ship ${forbiddenEntry} in ${path.basename(zipPath)}.`);
+    }
   }
-  if (permissions.includes('permissions')) {
-    throw new Error(`Package must not include unsupported "permissions" manifest permission in ${path.basename(zipPath)}.`);
+  for (const forbiddenPermission of ['permissions', 'history', 'sessions', 'sidePanel']) {
+    if (permissions.includes(forbiddenPermission)) {
+      throw new Error(`Package must not include "${forbiddenPermission}" manifest permission in ${path.basename(zipPath)}.`);
+    }
   }
 
   if ((packageKind === 'store' || packageKind === 'firefox') && Object.prototype.hasOwnProperty.call(manifest, 'key')) {
@@ -121,7 +125,7 @@ function verifyZip({
       );
     }
     const requiredData = readStringArray(gecko?.data_collection_permissions?.required);
-    for (const item of ['authenticationInfo', 'bookmarksInfo', 'browsingActivity']) {
+    for (const item of ['authenticationInfo', 'bookmarksInfo']) {
       if (!requiredData.includes(item)) {
         throw new Error(
           `Firefox package must declare gecko.data_collection_permissions.required ${item} in ${path.basename(zipPath)}.`
@@ -135,20 +139,18 @@ function verifyZip({
     if (Object.prototype.hasOwnProperty.call(background, 'service_worker')) {
       throw new Error(`Firefox package must not include ignored background.service_worker in ${path.basename(zipPath)}.`);
     }
-    if (!permissions.includes('history')) {
-      throw new Error(`Firefox package must include required "history" permission in ${path.basename(zipPath)}.`);
-    }
     if (Object.prototype.hasOwnProperty.call(manifest, 'chrome_url_overrides')) {
       throw new Error(`Firefox package must not include unsupported chrome_url_overrides in ${path.basename(zipPath)}.`);
     }
-    const historyCommand = manifest.commands?.['open-aira-history'];
-    const suggestedKey = historyCommand?.suggested_key || {};
-    if (suggestedKey.default !== 'Ctrl+Shift+Y' || suggestedKey.mac !== 'Command+Shift+Y') {
-      throw new Error(`Firefox package must preset open-aira-history to Ctrl+Shift+Y / Command+Shift+Y in ${path.basename(zipPath)}.`);
-    }
   }
-  if (packageKind !== 'firefox' && Object.prototype.hasOwnProperty.call(manifest, 'chrome_url_overrides')) {
+  if (Object.prototype.hasOwnProperty.call(manifest, 'chrome_url_overrides')) {
     throw new Error(`Package must not override the browser history page in ${path.basename(zipPath)}.`);
+  }
+  if (Object.prototype.hasOwnProperty.call(manifest, 'side_panel')) {
+    throw new Error(`Package must not declare side_panel in ${path.basename(zipPath)}.`);
+  }
+  if (manifest.commands && Object.prototype.hasOwnProperty.call(manifest.commands, 'open-aira-history')) {
+    throw new Error(`Package must not declare open-aira-history command in ${path.basename(zipPath)}.`);
   }
   const hasHistoryTakeoverScript = Array.isArray(manifest.content_scripts)
     && manifest.content_scripts.some((script) => Array.isArray(script?.js) && script.js.includes('history-takeover.js'));
@@ -170,9 +172,6 @@ function verifyZip({
         'The fixed key preserves the existing Chromium extension ID for manual updates.',
       ].join(' ')
     );
-  }
-  if (!permissions.includes('history')) {
-    throw new Error(`Package must include required "history" permission in ${path.basename(zipPath)}.`);
   }
   if (packageKind === 'community' && expectedManifestKey && actualManifestKey !== expectedManifestKey) {
     throw new Error(

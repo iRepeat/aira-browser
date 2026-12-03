@@ -122,20 +122,16 @@ function bumpReleaseVersion() {
 
 function assertBuild(dir, label) {
   const manifestPath = path.join(dir, 'manifest.json');
-  const historyPagePath = path.join(dir, 'history.html');
-  const historyScriptPath = path.join(dir, 'history.js');
-  const historyOverridePagePath = path.join(dir, 'history-override.html');
-  const historyOverrideScriptPath = path.join(dir, 'history-override.js');
+  const popupPagePath = path.join(dir, 'popup.html');
+  const backgroundScriptPath = path.join(dir, 'background-sw.js');
   if (
     !fs.existsSync(dir)
     || !fs.existsSync(manifestPath)
-    || !fs.existsSync(historyPagePath)
-    || !fs.existsSync(historyScriptPath)
-    || !fs.existsSync(historyOverridePagePath)
-    || !fs.existsSync(historyOverrideScriptPath)
+    || !fs.existsSync(popupPagePath)
+    || !fs.existsSync(backgroundScriptPath)
   ) {
     console.error(`[pack] Missing ${label} build. Please run a build first.`);
-    console.error(`[pack] Expected: ${manifestPath}, ${historyPagePath}, ${historyScriptPath}, ${historyOverridePagePath}, ${historyOverrideScriptPath}`);
+    console.error(`[pack] Expected: ${manifestPath}, ${popupPagePath}, ${backgroundScriptPath}`);
     process.exit(1);
   }
 }

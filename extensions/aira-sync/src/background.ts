@@ -28,9 +28,6 @@ import {
   createBookmarkBackgroundSyncRuntime,
 } from '@/features/sync/bookmarks/BookmarkBackgroundSyncRuntime';
 import {
-  createHistoryBackgroundSyncRuntime,
-} from '@/features/sync/history/HistoryBackgroundSyncRuntime';
-import {
   readExtensionStorageRecord,
 } from '@/platform/extensionStorage';
 import { DeviceTabsBackgroundRuntime } from '@/features/device-tabs/DeviceTabsBackgroundRuntime';
@@ -43,15 +40,8 @@ import {
 import { LEAFTAB_SELECTED_SYNC_SOURCE_KEY } from '@/features/sync/app/leafTabSyncStorageKeys';
 import { parseLeafTabSyncRemoteKind } from '@/sync/leaftab/source';
 import { resolveCrossDeviceTransportKind } from '@/features/device-tabs/crossDeviceTransport';
-import {
-  bindHistoryTakeoverRuntime,
-  ensureExtensionHistoryShortcut,
-  openOrFocusAiraHistoryPage,
-} from '@/features/history-takeover/historyTakeoverRuntime';
-import { bindEdgeHistoryDockRuntime } from '@/features/history-surface/skins/edge/edgeHistoryDock';
 
 const WEBDAV_PROXY_MESSAGE_TYPE = 'LEAFTAB_WEBDAV_PROXY';
-const AIRA_OPEN_HISTORY_COMMAND = 'open-aira-history';
 const PHONE_PAGE_PUSH_POLL_ALARM_NAME = 'aira.phone-page-push.poll';
 const BACKGROUND_KEEPALIVE_INTERVAL_MS = 20_000;
 const PHONE_PAGE_PUSH_FALLBACK_TITLE = 'Aira';
@@ -166,10 +156,6 @@ function getStorageApi() {
 
 function getIdleApi() {
   return globalThis.chrome?.idle;
-}
-
-function getCommandsApi() {
-  return globalThis.chrome?.commands;
 }
 
 function startBackgroundKeepAlive(): { stop: () => void } {
@@ -516,10 +502,6 @@ async function pollPhonePagePushOnce(options: { waitMs?: number } = {}): Promise
 const bookmarkBackgroundSyncRuntime = createBookmarkBackgroundSyncRuntime({
   startKeepAlive: startBackgroundKeepAlive,
 });
-const historyBackgroundSyncRuntime = createHistoryBackgroundSyncRuntime({
-  connectionStorageKey: AIRA_DESKTOP_CONNECTION_STORAGE_KEY,
-  startKeepAlive: startBackgroundKeepAlive,
-});
 const deviceTabsBackgroundRuntime = new DeviceTabsBackgroundRuntime();
 
 function bindAlarmListeners(): void {
@@ -529,9 +511,6 @@ function bindAlarmListeners(): void {
   }
   alarms.onAlarm.addListener((alarm) => {
     if (bookmarkBackgroundSyncRuntime.handleAlarm(alarm.name)) {
-      return;
-    }
-    if (historyBackgroundSyncRuntime.handleAlarm(alarm.name)) {
       return;
     }
     if (deviceTabsBackgroundRuntime.handleAlarm(alarm.name)) {
@@ -547,14 +526,12 @@ function bindLifecycleListeners(): void {
   const runtime = getRuntime();
   runtime?.onStartup?.addListener?.(() => {
     bookmarkBackgroundSyncRuntime.notifyStartup();
-    historyBackgroundSyncRuntime.notifyStartup();
     deviceTabsBackgroundRuntime.notifyStartup();
     void reconcilePhonePagePushSchedule(true);
     void pollPhonePagePushOnce();
   });
   runtime?.onInstalled?.addListener?.(() => {
     bookmarkBackgroundSyncRuntime.notifyStartup();
-    historyBackgroundSyncRuntime.notifyStartup();
     deviceTabsBackgroundRuntime.notifyStartup();
     void reconcilePhonePagePushSchedule(true);
     void pollPhonePagePushOnce();
@@ -564,7 +541,6 @@ function bindLifecycleListeners(): void {
   });
   getStorageApi()?.onChanged?.addListener?.((changes, areaName) => {
     bookmarkBackgroundSyncRuntime.notifyStorageChanged(changes, areaName);
-    historyBackgroundSyncRuntime.notifyStorageChanged(changes, areaName);
     deviceTabsBackgroundRuntime.notifyStorageChanged(changes, areaName);
     if (areaName !== 'local') {
       return;
@@ -711,34 +687,12 @@ function bindPhonePagePushMessageListener(): void {
   });
 }
 
-function bindHistoryMessageListener(): void {
-  getRuntime()?.onMessage.addListener((message, _sender, sendResponse) => {
-    if (historyBackgroundSyncRuntime.handleMessage(message, sendResponse)) {
-      return true;
-    }
-    return undefined;
-  });
-}
-
-function bindAiraHistoryCommandListener(): void {
-  getCommandsApi()?.onCommand?.addListener?.((command) => {
-    if (command === AIRA_OPEN_HISTORY_COMMAND) {
-      void openOrFocusAiraHistoryPage();
-    }
-  });
-}
-
 bindWebdavProxyMessageListener();
 bindLeafTabSyncDeviceIdMessageListener();
 bindPhonePagePushMessageListener();
-bindHistoryMessageListener();
-bindAiraHistoryCommandListener();
-bindHistoryTakeoverRuntime();
-bindEdgeHistoryDockRuntime();
 bindAlarmListeners();
 bindLifecycleListeners();
 bookmarkBackgroundSyncRuntime.initialize();
-historyBackgroundSyncRuntime.initialize();
 deviceTabsBackgroundRuntime.initialize();
 void readPhonePagePushEnabledFromExtensionStorage()
   .then((enabled) => {
@@ -747,4 +701,3 @@ void readPhonePagePushEnabledFromExtensionStorage()
   .catch(() => undefined);
 void reconcilePhonePagePushSchedule(true);
 void pollPhonePagePushOnce();
-void ensureExtensionHistoryShortcut().catch(() => undefined);

@@ -16,9 +16,7 @@ import { SyncToggleField } from '@/components/sync/SyncSettingsFields';
 import { LEAFTAB_SELECTED_SYNC_SOURCE_KEY } from '@/features/sync/app/leafTabSyncStorageKeys';
 import {
   readBookmarkSyncDomainEnabled,
-  readHistorySyncDomainEnabled,
   writeBookmarkSyncDomainEnabled,
-  writeHistorySyncDomainEnabled,
 } from '@/features/sync/app/syncDomainPreferences';
 import { readStoreListingUrl } from '@/popup/storeListing';
 import { getExtensionManifest } from '@/platform/runtime';
@@ -28,7 +26,6 @@ import type { BookmarkOverwriteDirection } from '@/sync/leaftab/engine';
 import type { BookmarkOverwriteTarget, LeafTabSyncFacade, LeafTabSyncRemoteKind } from '@/features/sync/app/LeafTabSyncContracts';
 import QRCodeStyling from 'qr-code-styling';
 import {
-  History as HistoryIcon,
   MonitorSmartphone,
 } from 'lucide-react';
 import {
@@ -85,19 +82,9 @@ import {
 import { AIRATAB_CAPABILITIES } from '@/config/AiratabDistribution';
 import { resolveCrossDeviceTransportKind } from '@/features/device-tabs/crossDeviceTransport';
 import {
-  resolveCloudFeatureEntryView,
   resolveOfficialPopupOpenView,
   shouldOfferCloudSyncChoice,
 } from './featureEntryRouting';
-import {
-  detectHistoryBrowserKind,
-  detectHistoryPlatform,
-  formatAssignedHistoryShortcut,
-  historyShortcutLabel,
-  readInstalledHistoryBrowser,
-  usesExtensionHistoryCommand,
-} from '@/features/history-takeover/historyTakeoverPolicy';
-import { ensureExtensionHistoryShortcut } from '@/features/history-takeover/historyTakeoverRuntime';
 
 type PopupView =
   | 'home'
@@ -773,43 +760,6 @@ function SectionLabel({ children }: { children: ReactNode }) {
   );
 }
 
-const AIRA_OPEN_HISTORY_COMMAND = 'open-aira-history';
-
-function useHistoryShortcutLabel(): string {
-  const platform = detectHistoryPlatform(navigator.platform || '', navigator.userAgent || '');
-  const [label, setLabel] = useState(() => historyShortcutLabel(
-    detectHistoryBrowserKind(navigator.userAgent || ''),
-    platform,
-  ));
-
-  useEffect(() => {
-    let disposed = false;
-    void (async () => {
-      const browser = await readInstalledHistoryBrowser();
-      let assigned = '';
-      if (usesExtensionHistoryCommand(browser)) {
-        try {
-          await ensureExtensionHistoryShortcut();
-          const commands = await globalThis.chrome?.commands?.getAll?.();
-          assigned = commands?.find((command) => command.name === AIRA_OPEN_HISTORY_COMMAND)?.shortcut || '';
-        } catch {
-          assigned = '';
-        }
-      }
-      if (disposed) return;
-      setLabel(
-        (assigned && formatAssignedHistoryShortcut(assigned, platform))
-          || historyShortcutLabel(browser, platform),
-      );
-    })();
-    return () => {
-      disposed = true;
-    };
-  }, [platform]);
-
-  return label;
-}
-
 function QuickActionButton({
   icon,
   title,
@@ -1028,7 +978,6 @@ function ConfiguredHome({
   onOpenPersonalServer,
   onOpenWebdav,
   onOpenAdvanced,
-  onOpenHistory,
   onOpenDeviceTabs,
   phoneTabCount,
 }: {
@@ -1040,31 +989,23 @@ function ConfiguredHome({
   onOpenPersonalServer: () => void;
   onOpenWebdav: () => void;
   onOpenAdvanced: () => void;
-  onOpenHistory: () => void;
   onOpenDeviceTabs: () => void;
   phoneTabCount: number;
 }) {
   const { t } = useTranslation();
-  const historyShortcut = useHistoryShortcutLabel();
   return (
     <section className="min-h-[480px] bg-background">
       <HomeHeader profile={profile} onOpenAccount={onOpenAccount} />
       <div className="space-y-4 px-3 py-3">
         <div className="space-y-2">
           <SectionLabel>{t('popup.dashboard.commonFeatures', { defaultValue: '常用功能' })}</SectionLabel>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <QuickActionButton
               icon={<MonitorSmartphone className="size-4" aria-hidden="true" />}
               title={t('deviceTabs.title', { defaultValue: '手机标签页' })}
               badge={crossDeviceFeatures?.requiresPro ? 'PRO' : undefined}
               countBadge={phoneTabCount}
               onClick={onOpenDeviceTabs}
-            />
-            <QuickActionButton
-              icon={<HistoryIcon className="size-4" aria-hidden="true" />}
-              title={t('popup.dashboard.history', { defaultValue: '历史记录' })}
-              badge={historyShortcut}
-              onClick={onOpenHistory}
             />
           </div>
         </div>
@@ -1176,7 +1117,6 @@ function LoggedOutHome({
   onOpenPersonalServer,
   onOpenWebdav,
   onOpenAdvanced,
-  onOpenHistory,
   onOpenDeviceTabs,
 }: {
   syncRuntime: PopupSyncRuntime;
@@ -1185,11 +1125,9 @@ function LoggedOutHome({
   onOpenPersonalServer: () => void;
   onOpenWebdav: () => void;
   onOpenAdvanced: () => void;
-  onOpenHistory: () => void;
   onOpenDeviceTabs: () => void;
 }) {
   const { t } = useTranslation();
-  const historyShortcut = useHistoryShortcutLabel();
 
   return (
     <section className="min-h-[480px] bg-background">
@@ -1197,18 +1135,12 @@ function LoggedOutHome({
       <div className="space-y-4 px-3 py-3">
         <div className="space-y-2">
           <SectionLabel>{t('popup.dashboard.commonFeatures', { defaultValue: '常用功能' })}</SectionLabel>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <QuickActionButton
               icon={<MonitorSmartphone className="size-4" aria-hidden="true" />}
               title={t('deviceTabs.title', { defaultValue: '手机标签页' })}
               badge={AIRATAB_CAPABILITIES.airaCloud ? 'PRO' : undefined}
               onClick={onOpenDeviceTabs}
-            />
-            <QuickActionButton
-              icon={<HistoryIcon className="size-4" aria-hidden="true" />}
-              title={t('popup.dashboard.history', { defaultValue: '历史记录' })}
-              badge={historyShortcut}
-              onClick={onOpenHistory}
             />
           </div>
         </div>
@@ -1246,7 +1178,6 @@ function PersonalServerHome({
   onOpenPersonalServer,
   onOpenWebdav,
   onOpenAdvanced,
-  onOpenHistory,
   onOpenDeviceTabs,
   phoneTabCount,
 }: {
@@ -1257,30 +1188,22 @@ function PersonalServerHome({
   onOpenPersonalServer: () => void;
   onOpenWebdav: () => void;
   onOpenAdvanced: () => void;
-  onOpenHistory: () => void;
   onOpenDeviceTabs: () => void;
   phoneTabCount: number;
 }) {
   const { t } = useTranslation();
-  const historyShortcut = useHistoryShortcutLabel();
   return (
     <section className="min-h-[480px] bg-background">
       <HomeHeader profile={profile} onOpenAccount={onOpenAccount} />
       <div className="space-y-4 px-3 py-3">
         <div className="space-y-2">
           <SectionLabel>{t('popup.dashboard.commonFeatures', { defaultValue: '常用功能' })}</SectionLabel>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <QuickActionButton
               icon={<MonitorSmartphone className="size-4" aria-hidden="true" />}
               title={t('deviceTabs.title', { defaultValue: '手机标签页' })}
               countBadge={phoneTabCount}
               onClick={onOpenDeviceTabs}
-            />
-            <QuickActionButton
-              icon={<HistoryIcon className="size-4" aria-hidden="true" />}
-              title={t('popup.dashboard.history', { defaultValue: '历史记录' })}
-              badge={historyShortcut}
-              onClick={onOpenHistory}
             />
           </div>
         </div>
@@ -1310,7 +1233,6 @@ function PopupHome({
   onOpenPersonalServer,
   onOpenWebdav,
   onOpenAdvanced,
-  onOpenHistory,
   onOpenDeviceTabs,
   phoneTabCount,
 }: {
@@ -1323,7 +1245,6 @@ function PopupHome({
   onOpenPersonalServer: () => void;
   onOpenWebdav: () => void;
   onOpenAdvanced: () => void;
-  onOpenHistory: () => void;
   onOpenDeviceTabs: () => void;
   phoneTabCount: number;
 }) {
@@ -1338,7 +1259,6 @@ function PopupHome({
         onOpenPersonalServer={onOpenPersonalServer}
         onOpenWebdav={onOpenWebdav}
         onOpenAdvanced={onOpenAdvanced}
-        onOpenHistory={onOpenHistory}
         onOpenDeviceTabs={onOpenDeviceTabs}
         phoneTabCount={phoneTabCount}
       />
@@ -1355,7 +1275,6 @@ function PopupHome({
         onOpenPersonalServer={onOpenPersonalServer}
         onOpenWebdav={onOpenWebdav}
         onOpenAdvanced={onOpenAdvanced}
-        onOpenHistory={onOpenHistory}
         onOpenDeviceTabs={onOpenDeviceTabs}
         phoneTabCount={phoneTabCount}
       />
@@ -1370,7 +1289,6 @@ function PopupHome({
       onOpenPersonalServer={onOpenPersonalServer}
       onOpenWebdav={onOpenWebdav}
       onOpenAdvanced={onOpenAdvanced}
-      onOpenHistory={onOpenHistory}
       onOpenDeviceTabs={onOpenDeviceTabs}
     />
   );
@@ -1490,10 +1408,8 @@ function AdvancedSettingsPage({
   const { t } = useTranslation();
   const selectedSource = syncRuntime.state.leafTabSelectedSyncSource;
   const [bookmarkSyncDomainEnabled, setBookmarkSyncDomainEnabled] = useState(true);
-  const [historySyncDomainEnabled, setHistorySyncDomainEnabled] = useState(true);
   useEffect(() => {
     void readBookmarkSyncDomainEnabled().then(setBookmarkSyncDomainEnabled);
-    void readHistorySyncDomainEnabled().then(setHistorySyncDomainEnabled);
   }, []);
   const { sourceLabel } = resolveBookmarkSyncPresentation(syncRuntime, t);
   const remoteDataLabel = selectedSource === 'aira-cloud'
@@ -1557,16 +1473,6 @@ function AdvancedSettingsPage({
               setBookmarkSyncDomainEnabled(enabled);
             }}
           />
-          <div className="mt-2 border-t border-border pt-2">
-            <SyncToggleField
-              label={t('popup.advanced.historySyncSwitch', { defaultValue: '同步历史记录' })}
-              checked={historySyncDomainEnabled}
-              onCheckedChange={async (enabled) => {
-                await writeHistorySyncDomainEnabled(enabled);
-                setHistorySyncDomainEnabled(enabled);
-              }}
-            />
-          </div>
         </div>
 
         <SectionLabel>
@@ -2291,27 +2197,6 @@ export function PopupApp() {
     });
   };
 
-  const openHistory = () => {
-    const historyUrl = globalThis.chrome?.runtime?.getURL?.('history.html');
-    if (historyUrl && globalThis.chrome?.tabs?.create) {
-      void globalThis.chrome.tabs.create({ url: historyUrl, active: true });
-      window.close();
-    }
-  };
-
-  const openHistoryForActiveProvider = () => {
-    // History stays a sync domain. Cross-device login must not open it for WebDAV or an unset source.
-    const selectedSource = syncRuntime.state.leafTabSelectedSyncSource;
-    if (selectedSource === 'personal-server' || selectedSource === 'aira-cloud') {
-      openHistory();
-      return;
-    }
-    setView(resolveCloudFeatureEntryView({
-      hasAiraDesktopSession: configuredHomeState?.isDesktopLoggedIn === true,
-      airaCloudAvailable: AIRATAB_CAPABILITIES.airaCloud,
-    }));
-  };
-
   const deviceTabsEntry = useMemo(() => {
     void localVersion;
     const selectedSource = syncRuntime.state.leafTabSelectedSyncSource;
@@ -2381,7 +2266,6 @@ export function PopupApp() {
           onOpenPersonalServer={() => setView('personal-server')}
           onOpenWebdav={() => setView('webdav')}
           onOpenAdvanced={() => setView('advanced')}
-          onOpenHistory={openHistoryForActiveProvider}
           onOpenDeviceTabs={openDeviceTabsForActiveProvider}
           phoneTabCount={deviceTabsList.totalTabCount}
         />
